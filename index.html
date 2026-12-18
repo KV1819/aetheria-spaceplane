@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>AETHERIA 01 — Stratospheric Seat Experience | DXB → LAX</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Takeoff Loader Screen -->
+    <div id="loader-screen" class="loader-screen">
+      <div class="loader-bg-grid"></div>
+      <div class="loader-content">
+        <div class="loader-badge">STRATOSPHERIC CARRIER // FLIGHT AE-001</div>
+        <h1 class="loader-title">DXB <span class="arrow">→</span> LAX</h1>
+        <p class="loader-subtitle">Preparing 334-seat wide-body aircraft &amp; cabin telemetry</p>
+        <div class="loader-bar-wrap">
+          <div id="loader-bar" class="loader-bar"></div>
+        </div>
+        <div class="loader-meta">
+          <span id="loader-status">CALIBRATING GLASS CANOPY...</span>
+          <span id="loader-percent">0%</span>
+        </div>
+        <button id="loader-launch-btn" class="loader-launch-btn hidden">
+          <span>BOARD FLIGHT</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M13 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Fixed 3D WebGL Viewport -->
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Window Frame Overlay (visible when seated at a window) -->
+    <div id="window-frame-overlay" class="window-frame-overlay hidden">
+      <div class="window-bezel">
+        <div class="window-inner-shade"></div>
+        <div class="window-glass-glint"></div>
+      </div>
+
+      <!-- 3-Second Window Preview Countdown Pill -->
+      <div id="window-preview-pill" class="window-preview-pill hidden">
+        <span id="window-preview-text">WINDOW PREVIEW · 3S</span>
+        <button id="window-skip-btn" class="window-skip-btn">View Pass →</button>
+      </div>
+
+      <!-- Bottom-left Seat Badge (matching boarding pass view) -->
+      <div id="window-bottom-badge" class="window-bottom-badge">
+        <span id="window-seat-label">SEAT 32A · YOUR BOARDING PASS</span>
+      </div>
+
+      <!-- Top-right Window Controls -->
+      <div class="window-top-controls">
+        <span id="window-side-badge" class="pill-badge">PORT WING VIEW</span>
+        <button id="exit-seat-btn" class="btn-ghost">← Return to Cabin</button>
+      </div>
+    </div>
+
+    <!-- Main Top HUD: Left = Flight Label, Right = Stage + Altitude + Settings Menu -->
+    <header class="hud-top">
+      <div class="brand-cluster">
+        <div class="brand-dot"></div>
+        <div>
+          <div class="brand-name">AETHERIA <span>DXB → LAX</span></div>
+          <div class="brand-sub">FLIGHT AE-001 · WIDE-BODY</div>
+        </div>
+      </div>
+
+      <div class="hud-right-wrap">
+        <div class="telemetry-cluster">
+          <div class="telemetry-item">
+            <span class="telemetry-label">STAGE</span>
+            <span id="stage-value" class="telemetry-value stage-pill">SKY</span>
+          </div>
+          <div class="telemetry-divider"></div>
+          <div class="telemetry-item">
+            <span class="telemetry-label">ALTITUDE</span>
+            <span id="altitude-value" class="telemetry-value">32,000 FT</span>
+          </div>
+          <button id="settings-toggle-btn" class="settings-trigger" title="Flight &amp; Optics Settings" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Compact Settings Popover (Time of Day, Sound, Flight & Optics) -->
+        <div id="settings-popover" class="settings-popover hidden">
+          <div class="settings-section">
+            <div class="settings-heading">TIME OF DAY</div>
+            <div class="tod-switcher" role="group" aria-label="Time of day">
+              <button class="tod-btn" data-tod="sunrise">Sunrise</button>
+              <button class="tod-btn active" data-tod="noon">Noon</button>
+              <button class="tod-btn" data-tod="sunset">Sunset</button>
+            </div>
+          </div>
+
+          <div class="settings-section row-between">
+            <span class="settings-heading">CABIN AUDIO</span>
+            <button id="audio-toggle-btn" class="icon-btn" title="Toggle Engine Audio">
+              <span class="audio-bars"><i></i><i></i><i></i></span>
+              <span id="audio-label">SOUND OFF</span>
+            </button>
+          </div>
+
+          <div class="settings-divider"></div>
+          <div class="settings-heading">FLIGHT &amp; OPTICS</div>
+
+          <label class="optic-row">
+            <span>Glass Roof</span>
+            <input id="opt-glass-roof" type="range" min="0" max="1" step="0.02" value="0" />
+          </label>
+          <label class="optic-row">
+            <span>Bloom</span>
+            <input id="opt-bloom" type="range" min="0" max="0.6" step="0.02" value="0.14" />
+          </label>
+          <label class="optic-row">
+            <span>Film Grain</span>
+            <input id="opt-grain" type="range" min="0" max="0.08" step="0.002" value="0.022" />
+          </label>
+          <label class="optic-row">
+            <span>Depth of Field</span>
+            <input id="opt-dof" type="checkbox" />
+          </label>
+
+          <button id="quick-cabin-btn" class="settings-action-btn">
+            Jump to Select Seat
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Stage Navigation Rail (4 Stages: Sky, Clouds, Glass Roof, Select Seat) -->
+    <nav class="stage-rail" aria-label="Flight Tour Stages">
+      <button class="stage-node active" data-stage="0">
+        <span class="node-dot"></span>
+        <span class="node-label">Sky</span>
+      </button>
+      <button class="stage-node" data-stage="1">
+        <span class="node-dot"></span>
+        <span class="node-label">Clouds</span>
+      </button>
+      <button class="stage-node" data-stage="2">
+        <span class="node-dot"></span>
+        <span class="node-label">Glass Roof</span>
+      </button>
+      <button class="stage-node" data-stage="3">
+        <span class="node-dot"></span>
+        <span class="node-label">Select Seat</span>
+      </button>
+    </nav>
+
+    <!-- Cabin Class Tabs & Legend (visible when Glass Roof / Select Seat active) -->
+    <aside id="class-legend" class="class-legend hidden">
+      <div class="legend-title">CABIN CLASSES · 334 SEATS</div>
+      <div class="class-tabs" role="tablist" aria-label="Cabin classes">
+        <button class="class-tab active" data-class="all">All</button>
+        <button class="class-tab" data-class="Residence">Residence</button>
+        <button class="class-tab" data-class="First">First</button>
+        <button class="class-tab" data-class="Premium">Premium</button>
+        <button class="class-tab" data-class="Economy">Economy</button>
+      </div>
+      <div class="legend-items">
+        <button class="legend-item" data-class="Residence">
+          <span class="swatch residence"></span>
+          <div class="legend-text">
+            <strong>The Residence</strong>
+            <small>6 Suites · Shower + Lounge · $18,500</small>
+          </div>
+        </button>
+        <button class="legend-item" data-class="First">
+          <span class="swatch first"></span>
+          <div class="legend-text">
+            <strong>First Class</strong>
+            <small>18 Suites · 1-1-1 · $9,400</small>
+          </div>
+        </button>
+        <button class="legend-item" data-class="Premium">
+          <span class="swatch premium"></span>
+          <div class="legend-text">
+            <strong>Premium Economy</strong>
+            <small>70 Seats · 2-3-2 · $2,850</small>
+          </div>
+        </button>
+        <button class="legend-item" data-class="Economy">
+          <span class="swatch economy"></span>
+          <div class="legend-text">
+            <strong>Economy</strong>
+            <small>240 Seats · 3-4-3 · $980</small>
+          </div>
+        </button>
+      </div>
+      <div class="legend-hint">Hover any seat to inspect · Click to preview its 3s window view</div>
+    </aside>
+
+    <!-- Raycaster Hover Tooltip -->
+    <div id="seat-tooltip" class="seat-tooltip hidden">
+      <div class="tooltip-header">
+        <span id="tooltip-class" class="tooltip-class">THE RESIDENCE</span>
+        <span id="tooltip-status" class="tooltip-status available">AVAILABLE</span>
+      </div>
+      <div class="tooltip-body">
+        <div class="tooltip-seat">Seat <strong id="tooltip-seat-id">1A</strong></div>
+        <div id="tooltip-price" class="tooltip-price">$18,500</div>
+      </div>
+      <div id="tooltip-perks" class="tooltip-perks">Living room, bedroom &amp; private shower · Port wing view</div>
+    </div>
+
+    <!-- Scroll Storytelling Sections (4 equal sections matching Sky, Clouds, Glass Roof, Select Seat) -->
+    <main id="scroll-container" class="scroll-container">
+      <section class="hero-section" data-step="0">
+        <div class="hero-scrim" aria-hidden="true"></div>
+        <div class="hero-overlay">
+          <div class="hero-kicker">01 / SKY · DXB → LAX · 32,000 FT</div>
+          <h1 class="hero-title">Pick your seat.<br /><span>See your window.</span></h1>
+          <p class="hero-lead">
+            Inspect every cabin class through a transparent glass roof above the clouds, preview your exact 3-second window view, and board without guessing.
+          </p>
+          <div class="hero-cta-row">
+            <button id="begin-boarding-btn" class="hero-btn-primary">
+              Begin tour
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 5v14M5 12l7 7 7-7" />
+              </svg>
+            </button>
+            <button id="hero-cabin-btn" class="hero-btn-secondary">
+              Jump to Glass Roof
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="story-section" data-step="1">
+        <div class="story-card">
+          <span class="story-eyebrow">02 / CLOUDS · 36,500 FT</span>
+          <h2>Above the Cloud Sea</h2>
+          <p>
+            Glide above three sunlit cloud layers drifting in parallax across the horizon. Scroll to climb to cruise altitude.
+          </p>
+        </div>
+      </section>
+
+      <section class="story-section" data-step="2">
+        <div class="story-card">
+          <span class="story-eyebrow">03 / GLASS ROOF · 40,000 FT</span>
+          <h2>Look inside</h2>
+          <p>
+            Every cabin, from above. The upper fuselage turns to transparent glass, revealing every suite and seat illuminated in warm light.
+          </p>
+        </div>
+      </section>
+
+      <section class="story-section final-section" data-step="3">
+        <div class="story-card interactive-hint-card">
+          <span class="story-eyebrow">04 / SELECT SEAT · 334 SEATS</span>
+          <h2>Select Seat</h2>
+          <p>
+            Filter by cabin tab or move across the deck to inspect each seat. Click any available seat for a 3-second window preview and boarding pass.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Boarding Pass Overlay (centered over window view after 3s preview) -->
+    <div id="boarding-pass" class="boarding-pass-wrap hidden" aria-live="polite" data-class="Economy">
+      <aside class="boarding-pass-card">
+        <div class="bp-top-bar">
+          <div class="bp-top-left">
+            <span class="bp-plane-glyph">✈</span>
+            <span>BOARDING PASS</span>
+          </div>
+          <span id="bp-class-badge" class="bp-class-badge">ECONOMY</span>
+          <span class="bp-flight-no">FLIGHT AE-001</span>
+          <button id="bp-close-btn" class="bp-close-btn" title="Close Boarding Pass">×</button>
+        </div>
+
+        <div class="bp-body">
+          <div class="bp-main">
+            <div class="bp-route">
+              <div class="bp-airport">
+                <span class="bp-code">DXB</span>
+                <span class="bp-city">Dubai</span>
+                <span class="bp-time">08:40</span>
+              </div>
+              <div class="bp-flight-line">
+                <span class="bp-dots">······ ✈ ······</span>
+                <span class="bp-duration">NON-STOP · 13H 40M</span>
+              </div>
+              <div class="bp-airport right">
+                <span class="bp-code">LAX</span>
+                <span class="bp-city">Los Angeles</span>
+                <span class="bp-time">13:55</span>
+              </div>
+            </div>
+
+            <div class="bp-meta-row">
+              <div class="bp-field">
+                <label>PASSENGER</label>
+                <span>You</span>
+              </div>
+              <div class="bp-field">
+                <label>SEAT</label>
+                <span id="bp-seat" class="bp-highlight">32A</span>
+              </div>
+              <div class="bp-field">
+                <label>GATE</label>
+                <span id="bp-gate">B12</span>
+              </div>
+              <div class="bp-field">
+                <label>BOARDS</label>
+                <span id="bp-boarding">07:55</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bp-perf-vert">
+            <span class="bp-notch top"></span>
+            <span class="bp-dash-vert"></span>
+            <span class="bp-notch bottom"></span>
+          </div>
+
+          <div class="bp-stub">
+            <div class="bp-stub-label">SEAT</div>
+            <div id="bp-stub-seat" class="bp-stub-seat">32A</div>
+            <div class="bp-avail-pill">● Available</div>
+            <canvas id="bp-barcode" width="160" height="36"></canvas>
+            <div class="bp-stub-price">USD <strong id="bp-price">980</strong></div>
+          </div>
+        </div>
+
+        <div id="bp-suite-callout" class="bp-suite-callout hidden">
+          <strong>PRIVATE RESIDENCE SUITE:</strong> Includes living lounge, lie-flat bedroom &amp; enclosed shower.
+        </div>
+      </aside>
+
+      <div class="bp-action-pill">
+        <button id="bp-confirm-btn" class="bp-book-btn">Book seat 32A</button>
+        <span class="bp-unsatisfied">NOT SATISFIED?</span>
+        <button id="bp-upgrade-btn" class="bp-see-next-btn">See Premium →</button>
+      </div>
+    </div>
+
+    <!-- Confirmation Toast -->
+    <div id="confirm-toast" class="confirm-toast hidden"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
